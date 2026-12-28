@@ -207,11 +207,14 @@ func LookupEnv(env map[string]string, name string) (string, bool) {
 
 // Refs returns the variable names interpolated through ${vars.*}.
 func Refs(value string) []string {
-	matches := templatePattern.FindAllStringSubmatch(value, -1)
 	var out []string
-	for _, match := range matches {
-		if match[1] == "vars" {
-			out = append(out, match[2])
+	for _, loc := range templatePattern.FindAllStringSubmatchIndex(value, -1) {
+		// Render treats $${ as a literal opening, not a dependency.
+		if loc[0] > 0 && value[loc[0]-1] == '$' {
+			continue
+		}
+		if value[loc[2]:loc[3]] == "vars" {
+			out = append(out, value[loc[4]:loc[5]])
 		}
 	}
 	return out
